@@ -30,7 +30,7 @@ photo and see the prediction with its heatmap.
   diagram, and temperature scaling fitted on one half of the test set and checked on the other.
 - **Robustness check**: accuracy under five corruptions (noise, blur, brightness, contrast,
   pixelation) at five severities, in the spirit of CIFAR-10-C, made on the fly with no extra download.
-- **Quality**: 58 tests (models, augmentation, Grad-CAM, the whole train → evaluate pipeline and the
+- **Quality**: 61 tests (models, augmentation, Grad-CAM, the whole train → evaluate pipeline and the
   demo), Ruff, and GitHub Actions CI that runs a CPU smoke training on every push.
 
 ## Results
@@ -164,6 +164,16 @@ photo may not be one of the ten.
 
 Without weights the app shows how to train them and accepts an uploaded checkpoint.
 
+**ONNX export** for use outside PyTorch (ONNX Runtime, OpenCV DNN, TensorRT, the browser):
+
+```bash
+pip install -e ".[onnx]"
+python scripts/export_onnx.py weights/resnet18_cifar10.pt weights/resnet18_cifar10.onnx
+```
+
+The script checks that ONNX Runtime gives the same logits as PyTorch and times both on the CPU.
+The graph takes a normalised `(N, 3, 32, 32)` float32 batch and returns logits.
+
 ## How Grad-CAM works here
 
 For a class score *yᶜ* and the feature maps *Aₖ* of ResNet-18's last residual block (512 maps of
@@ -183,7 +193,7 @@ cifar10-classifier/
 ├── app/app.py                 Streamlit demo
 ├── configs/                   YAML training configs (resnet18, resnet18_strong, simple_cnn, smoke)
 ├── docs/figures/              Report figures written by evaluate.py
-├── scripts/                   export_weights.py, update_readme.py, make_diagram.py
+├── scripts/                   export_weights.py, export_onnx.py, update_readme.py, make_diagram.py
 ├── src/cifar10cls/
 │   ├── models.py              SimpleCNN, ResNet-18/34 (CIFAR variants)
 │   ├── data.py                Datasets, transforms, Cutout

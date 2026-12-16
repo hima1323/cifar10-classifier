@@ -120,8 +120,9 @@ def train(cfg: TrainConfig, resume: str | None = None) -> dict:
         lr=cfg.lr, momentum=cfg.momentum, nesterov=cfg.nesterov,
     )
     steps_per_epoch = len(train_loader) if not cfg.max_steps else min(cfg.max_steps, len(train_loader))
-    total_steps = cfg.epochs * steps_per_epoch
-    # Keep at least two warm-up steps so very short runs (smoke tests) have a valid schedule.
+    # OneCycleLR needs at least two warm-up and two cool-down steps. Very short runs (smoke tests)
+    # get a slightly longer schedule than they use, which is harmless.
+    total_steps = max(cfg.epochs * steps_per_epoch, 4)
     pct_start = min(max(cfg.pct_start, 2.0 / total_steps), 0.5)
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
         optimizer, max_lr=cfg.lr, total_steps=total_steps,

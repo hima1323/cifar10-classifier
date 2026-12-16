@@ -13,3 +13,4 @@ runs/
 !weights/*.pt
 weights/_*.pt
 !app/assets/*.png
+*.onnx
