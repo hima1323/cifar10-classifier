@@ -1,4 +1,4 @@
-.PHONY: install test lint smoke train train-cnn train-strong report demo weights
+.PHONY: install test lint smoke train train-cnn train-strong report report-full demo weights
 
 install:
 	pip install -e ".[dev,demo]"
@@ -24,6 +24,10 @@ train-strong:
 
 report:
 	python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figures --tta
+	python scripts/update_readme.py docs/figures/metrics.json
+
+report-full:
+	python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figures --tta --robustness
 	python scripts/update_readme.py docs/figures/metrics.json
 
 weights:

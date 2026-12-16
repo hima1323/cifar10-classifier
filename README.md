@@ -26,7 +26,11 @@ photo and see the prediction with its heatmap.
   checkpoints with full optimiser and scheduler state, and `--resume`.
 - **Explainable**: a small, hook-based Grad-CAM implementation with tests that check it really
   localises evidence.
-- **Quality**: 42 tests (models, augmentation, Grad-CAM, the whole train → evaluate pipeline and the
+- **Trustworthy probabilities**: expected calibration error, NLL and Brier score, a reliability
+  diagram, and temperature scaling fitted on one half of the test set and checked on the other.
+- **Robustness check**: accuracy under five corruptions (noise, blur, brightness, contrast,
+  pixelation) at five severities, in the spirit of CIFAR-10-C, made on the fly with no extra download.
+- **Quality**: 58 tests (models, augmentation, Grad-CAM, the whole train → evaluate pipeline and the
   demo), Ruff, and GitHub Actions CI that runs a CPU smoke training on every push.
 
 ## Results
@@ -103,12 +107,28 @@ Each run writes to `runs/<name>/`: `best.pt`, `last.pt`, `history.json`, `summar
 python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figures --tta
 python scripts/update_readme.py docs/figures/metrics.json   # writes the numbers into this README
 
+# Add the corruption benchmark (26 passes over the test set, a few minutes on a GPU)
+python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figures --robustness
+
 # Grad-CAM for any image (optionally for a chosen class)
 python -m cifar10cls.gradcam --checkpoint runs/resnet18/best.pt --image my_cat.jpg --out cam.png
 python -m cifar10cls.gradcam --checkpoint runs/resnet18/best.pt --image my_cat.jpg --target dog
 ```
 
-`make report` runs the first two commands.
+`make report` runs the first two commands, and `make report-full` adds flip TTA and the corruption benchmark.
+
+### Calibration and robustness
+
+A 95% accurate model can still be badly over-confident, which matters as soon as anyone acts on
+the probabilities. The report measures **expected calibration error** (ECE: bin predictions by
+confidence and average the gap between confidence and accuracy) and draws a reliability diagram.
+It then fits a single **temperature** T on the even-indexed half of the test set and reports ECE
+on the odd-indexed half, so the improvement isn't measured on the data it was tuned on. Dividing
+the logits by T never changes a prediction, only how sure the model says it is.
+
+`--robustness` re-runs the test set under five corruptions at five severities. The corruptions are
+generated on the fly rather than downloaded, so compare these numbers between your own runs, not
+with published CIFAR-10-C tables.
 
 ## Demo app
 
@@ -163,6 +183,8 @@ cifar10-classifier/
 │   ├── mixing.py              MixUp and CutMix
 │   ├── train.py               Training loop: one-cycle, AMP, checkpoints, resume
 │   ├── evaluate.py            Metrics and the report
+│   ├── calibration.py         ECE, reliability bins, temperature scaling
+│   ├── robustness.py          On-the-fly corruption benchmark
 │   ├── gradcam.py             Grad-CAM and overlays
 │   └── plots.py               Figures
 └── tests/                     pytest suite
@@ -176,6 +198,8 @@ cifar10-classifier/
 - H. Zhang et al. *mixup: Beyond Empirical Risk Minimization*. ICLR 2018.
 - S. Yun et al. *CutMix: Regularization Strategy to Train Strong Classifiers with Localizable Features*. ICCV 2019.
 - L. N. Smith, N. Topin. *Super-Convergence: Very Fast Training of Neural Networks Using Large Learning Rates*. 2017.
+- C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger. *On Calibration of Modern Neural Networks*. ICML 2017.
+- D. Hendrycks, T. Dietterich. *Benchmarking Neural Network Robustness to Common Corruptions and Perturbations*. ICLR 2019.
 - A. Krizhevsky. *Learning Multiple Layers of Features from Tiny Images*. 2009 (the CIFAR-10 dataset).
 
 The example photo in `app/assets/` is "Chelsea the cat" by Stefan van der Walt (CC0), from the

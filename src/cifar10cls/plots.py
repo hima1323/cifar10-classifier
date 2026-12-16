@@ -121,3 +121,53 @@ def plot_gradcam_grid(images: np.ndarray, overlays: np.ndarray, titles: Sequence
             axes[r, i].axis("off")
     fig.tight_layout()
     return _save(fig, path)
+
+
+def plot_reliability(bins: dict, path: str | Path, ece: float, ece_after: float | None = None) -> Path:
+    """Reliability diagram: bar height is accuracy, the diagonal is perfect calibration."""
+    edges = bins["edges"]
+    centres = (edges[:-1] + edges[1:]) / 2
+    width = edges[1] - edges[0]
+    has = bins["count"] > 0
+    fig, ax = plt.subplots(figsize=(5.2, 4.6))
+    ax.plot([0, 1], [0, 1], ls="--", color=MUTED, lw=1, label="perfect calibration")
+    ax.bar(centres[has], bins["accuracy"][has], width=width * 0.92, color=ACCENT, alpha=0.9,
+           label="accuracy")
+    gap = bins["confidence"][has] - bins["accuracy"][has]
+    ax.bar(centres[has], gap, bottom=bins["accuracy"][has], width=width * 0.92, color=ACCENT_2,
+           alpha=0.35, label="over-confidence")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_xlabel("confidence", color=MUTED)
+    ax.set_ylabel("accuracy", color=MUTED)
+    note = f"ECE {100 * ece:.2f}%"
+    if ece_after is not None:
+        note += f"  →  {100 * ece_after:.2f}% after temperature scaling"
+    ax.set_title("Reliability diagram", loc="left", color=INK, fontsize=11, fontweight="bold")
+    ax.text(0.02, 0.96, note, transform=ax.transAxes, fontsize=9, color=INK, va="top")
+    _style(ax)
+    ax.legend(frameon=False, fontsize=8, loc="lower right")
+    fig.tight_layout()
+    return _save(fig, path)
+
+
+def plot_robustness(report: dict, path: str | Path) -> Path:
+    """Accuracy against corruption severity, one line per corruption."""
+    sev = report["severities"]
+    palette = [ACCENT, ACCENT_2, "#3e9c6b", "#8e6cc9", "#d59a1c"]
+    fig, ax = plt.subplots(figsize=(6.4, 4))
+    for (name, acc), colour in zip(report["accuracy"].items(), palette):
+        ax.plot(sev, [100 * a for a in acc], marker="o", ms=4, lw=2, color=colour,
+                label=name.replace("_", " "))
+    ax.axhline(100 * report["clean"], color=MUTED, ls="--", lw=1)
+    ax.text(sev[0], 100 * report["clean"] + 1, f"clean {100 * report['clean']:.1f}%", fontsize=8,
+            color=MUTED, ha="left", va="bottom")
+    ax.set_ylim(0, 100)
+    ax.set_xticks(sev)
+    ax.set_xlabel("severity", color=MUTED)
+    ax.set_title("Accuracy under corruption (%)", loc="left", color=INK, fontsize=11,
+                 fontweight="bold")
+    _style(ax)
+    ax.legend(frameon=False, fontsize=8, ncol=2, loc="lower left")
+    fig.tight_layout()
+    return _save(fig, path)

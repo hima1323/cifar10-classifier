@@ -22,6 +22,8 @@ FIGURES = [
     ("Per-class accuracy", "per_class_accuracy.png"),
     ("Grad-CAM on test images", "gradcam_samples.png"),
     ("Most confident mistakes", "confident_mistakes.png"),
+    ("Reliability diagram", "reliability.png"),
+    ("Accuracy under corruption", "robustness.png"),
 ]
 
 
@@ -33,6 +35,31 @@ def figure_lines(fig_dir: Path, readme_dir: Path) -> list[str]:
             rel = path.resolve().relative_to(readme_dir.resolve()).as_posix()
             lines += [f"**{title}**", "", f"![{title}]({rel})", ""]
     return lines
+
+
+def calibration_lines(metrics: dict) -> list[str]:
+    lines = []
+    cal = metrics.get("calibration")
+    if cal:
+        lines += [
+            f"Calibration: ECE **{100 * cal['ece']:.2f}%**, mean confidence "
+            f"{100 * cal['mean_confidence']:.1f}%. Temperature scaling (T = {cal['temperature']:.2f}, "
+            f"fitted on half the test set) brings held-out ECE from {100 * cal['ece_held_out_before']:.2f}% "
+            f"to {100 * cal['ece_after_temperature']:.2f}%.",
+            "",
+        ]
+    rob = metrics.get("robustness")
+    if rob:
+        lines += [
+            f"Under corruption (5 types × 5 severities, made on the fly): mean accuracy "
+            f"**{100 * rob['mean_corrupted']:.1f}%** against {100 * rob['clean']:.1f}% clean.",
+            "",
+        ]
+    return lines
+
+
+def figures_or_empty(figures: list[str] | None) -> list[str]:
+    return list(figures or [])
 
 
 def render(metrics: dict, figures: list[str] | None = None) -> str:
@@ -50,7 +77,8 @@ def render(metrics: dict, figures: list[str] | None = None) -> str:
         "",
         f"Easiest class: **{best}** ({100 * pca[best]:.1f}%). Hardest: **{worst}** ({100 * pca[worst]:.1f}%).",
         "",
-        *(figures or []),
+        *calibration_lines(metrics),
+        *figures_or_empty(figures),
         END,
     ]
     return "\n".join(lines)
