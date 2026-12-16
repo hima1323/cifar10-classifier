@@ -30,7 +30,7 @@ photo and see the prediction with its heatmap.
   diagram, and temperature scaling fitted on one half of the test set and checked on the other.
 - **Robustness check**: accuracy under five corruptions (noise, blur, brightness, contrast,
   pixelation) at five severities, in the spirit of CIFAR-10-C, made on the fly with no extra download.
-- **Quality**: 61 tests (models, augmentation, Grad-CAM, the whole train → evaluate pipeline and the
+- **Quality**: 63 tests (models, augmentation, Grad-CAM, the whole train → evaluate pipeline and the
   demo), Ruff, and GitHub Actions CI that runs a CPU smoke training on every push.
 
 ## Results
@@ -70,7 +70,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -e ".[dev,demo]"
 
-pytest          # 61 tests, under a minute on CPU
+pytest          # 63 tests, under a minute on CPU
 make smoke      # 2-epoch run on random images: checks the whole pipeline without a download
 ```
 
@@ -113,6 +113,9 @@ python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figu
 # Grad-CAM for any image (optionally for a chosen class)
 python -m cifar10cls.gradcam --checkpoint runs/resnet18/best.pt --image my_cat.jpg --out cam.png
 python -m cifar10cls.gradcam --checkpoint runs/resnet18/best.pt --image my_cat.jpg --target dog
+
+# Classify a whole folder: top-3 classes and an "is this even one of the ten?" score, as CSV
+python -m cifar10cls.predict --checkpoint runs/resnet18/best.pt photos/ --out predictions.csv
 ```
 
 `make report` runs the first two commands, and `make report-full` adds flip TTA and the corruption benchmark.
@@ -203,6 +206,7 @@ cifar10-classifier/
 │   ├── calibration.py         ECE, reliability bins, temperature scaling
 │   ├── robustness.py          On-the-fly corruption benchmark
 │   ├── gradcam.py             Grad-CAM and overlays
+│   ├── predict.py             Batch prediction to CSV
 │   └── plots.py               Figures
 └── tests/                     pytest suite
 ```

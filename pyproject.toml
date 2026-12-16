@@ -29,6 +29,7 @@ dev = ["pytest>=7.4", "ruff>=0.4"]
 cifar10-train = "cifar10cls.train:main"
 cifar10-evaluate = "cifar10cls.evaluate:main"
 cifar10-gradcam = "cifar10cls.gradcam:main"
+cifar10-predict = "cifar10cls.predict:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
