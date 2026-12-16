@@ -52,7 +52,14 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .note.warn { color:#8a5a00; background:#fff8e6; border:1px solid #f5d98b; border-radius:10px;
              padding:.55rem .75rem; margin-top:.6rem; }
 .empty { border:1px dashed #cbd2d9; border-radius:14px; padding:1.4rem 1.5rem; background:var(--soft); }
-.empty h3 { margin-top:0; }
+.empty h3 { margin-top:0; font-size:1.2rem; }
+.steps { display:grid; grid-template-columns:repeat(auto-fit, minmax(14rem, 1fr)); gap:.8rem; margin:1.2rem 0 1rem 0; }
+.step { border:1px solid var(--line); border-radius:14px; padding:.9rem 1rem; }
+.step b { display:block; color:var(--ink); margin:.35rem 0 .2rem 0; }
+.step p { color:var(--muted); font-size:.88rem; margin:0; }
+.step .num { display:inline-grid; place-items:center; width:1.6rem; height:1.6rem; border-radius:50%;
+             background:var(--accent); color:#fff; font-size:.8rem; font-weight:700; }
+.chip { text-transform:capitalize; }
 [data-testid="stImage"] img { border-radius:10px; }
 [data-testid="stImageCaption"], .stImage figcaption { color:var(--muted); }
 </style>
@@ -141,19 +148,10 @@ with st.sidebar:
     choice = None
     if checkpoints:
         choice = st.selectbox("Checkpoint", list(checkpoints), help="Files in weights/ and runs/*/best.pt")
-    uploaded_ckpt = st.file_uploader("…or upload a checkpoint (.pt)", type=["pt"],
-                                     help="A best.pt or exported file from this project.")
-
-    st.markdown("### Heatmap")
-    alpha = st.slider("Overlay strength", 0.0, 1.0, 0.45, 0.05)
-    cmap = st.selectbox("Colour map", ["jet", "inferno", "viridis", "magma"], index=0)
-    top_k = st.slider("Classes to show", 3, 10, 5)
-    explain_k = st.slider("Heatmaps for top classes", 1, 4, 3,
-                          help="Grad-CAM answers 'where is the evidence for this class?' — compare classes.")
-    st.markdown(
-        "<p class='note'>Grad-CAM weights the last convolutional feature maps by the gradient of the "
-        "class score, so warm regions are the pixels that pushed the model towards that class.</p>",
-        unsafe_allow_html=True,
+    uploaded_ckpt = st.file_uploader(
+        "…or upload a checkpoint (.pt)" if checkpoints else "Upload a checkpoint (.pt)",
+        type=["pt"],
+        help="A best.pt or exported file from this project.",
     )
 
 model = ckpt = None
@@ -162,6 +160,28 @@ if uploaded_ckpt is not None:
 elif choice is not None:
     path = checkpoints[choice]
     model, ckpt = get_model(str(path), path.stat().st_mtime)
+no_model = model is None
+
+with st.sidebar:
+    st.markdown("### Heatmap")
+    if no_model:
+        st.markdown("<p class='note'>These settings unlock once a model is loaded.</p>",
+                    unsafe_allow_html=True)
+    alpha = st.slider("Overlay strength", 0.0, 1.0, 0.45, 0.05, disabled=no_model)
+    cmap = st.selectbox("Colour map", ["jet", "inferno", "viridis", "magma"], index=0, disabled=no_model)
+    top_k = st.slider("Classes to show", 3, 10, 5, disabled=no_model)
+    explain_k = st.slider("Heatmaps for top classes", 1, 4, 3, disabled=no_model,
+                          help="Grad-CAM answers 'where is the evidence for this class?' — compare classes.")
+    st.markdown(
+        "<p class='note'>Grad-CAM weights the last convolutional feature maps by the gradient of the "
+        "class score, so warm regions are the pixels that pushed the model towards that class.</p>",
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        "<p class='note'><a href='https://github.com/hima1323/cifar10-classifier'>Source on GitHub</a>"
+        " · <a href='https://github.com/hima1323/cifar10-classifier/blob/main/MODEL_CARD.md'>Model card</a></p>",
+        unsafe_allow_html=True,
+    )
 
 # ---------------------------------------------------------------------------------------------
 # Header
@@ -177,21 +197,39 @@ if ckpt is not None:
     st.markdown(model_chips(ckpt), unsafe_allow_html=True)
 
 if model is None:
+    steps = [
+        ("1", "Upload a photo", "Any JPG or PNG. It is resized to 32×32, the size the model was trained on."),
+        ("2", "ResNet-18 predicts", "A probability for each of the ten classes, with a warning when it is unsure."),
+        ("3", "Grad-CAM explains", "A heatmap of the pixels that pushed the score up, for each top class."),
+    ]
     st.markdown(
-        """
-<div class='empty'>
-<h3>No trained model yet</h3>
-<p>This demo needs a checkpoint. Train one (about 15 minutes on a recent GPU), then either
-commit the exported weights to <code>weights/</code> or upload a <code>.pt</code> file in the sidebar.</p>
-</div>
-""",
+        "<div class='steps'>"
+        + "".join(
+            f"<div class='step'><span class='num'>{n}</span><b>{t}</b><p>{d}</p></div>" for n, t, d in steps
+        )
+        + "</div>",
         unsafe_allow_html=True,
     )
+    st.markdown(
+        "<div class='empty'><h3>No trained model loaded yet</h3>"
+        "<p>The app is ready, but it needs weights to predict. Train on a GPU (about 15 minutes), "
+        "then commit the exported file to <code>weights/</code> or upload a <code>.pt</code> "
+        "file in the sidebar.</p>"
+        "<p class='card-label' style='margin-top:.9rem'>Classes it recognises</p>"
+        "<div class='chips'>"
+        + "".join(f"<span class='chip'>{c}</span>" for c in CIFAR10_CLASSES)
+        + "</div></div>",
+        unsafe_allow_html=True,
+    )
+    st.markdown("<p class='card-label' style='margin-top:1.2rem'>Train, evaluate and export</p>",
+                unsafe_allow_html=True)
     st.code(
         "python -m cifar10cls.train --config configs/resnet18.yaml\n"
-        "python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figures\n"
-        "python scripts/export_weights.py runs/resnet18/best.pt weights/resnet18_cifar10.pt "
-        "--metrics docs/figures/metrics.json",
+        "python -m cifar10cls.evaluate \\\n"
+        "    --checkpoint runs/resnet18/best.pt --out docs/figures\n"
+        "python scripts/export_weights.py \\\n"
+        "    runs/resnet18/best.pt weights/resnet18_cifar10.pt \\\n"
+        "    --metrics docs/figures/metrics.json",
         language="bash",
     )
     st.stop()
