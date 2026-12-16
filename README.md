@@ -4,6 +4,7 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c)
 ![License](https://img.shields.io/badge/license-MIT-green)
+[![Streamlit app](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://hima1323-cifar10-classifier.streamlit.app/)
 
 A clean, tested PyTorch project for CIFAR-10: a ResNet-18 and a small CNN baseline, a modern
 training recipe (one-cycle learning rate, Cutout, MixUp/CutMix, label smoothing, mixed precision),
