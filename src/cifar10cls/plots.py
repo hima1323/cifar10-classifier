@@ -156,7 +156,7 @@ def plot_robustness(report: dict, path: str | Path) -> Path:
     sev = report["severities"]
     palette = [ACCENT, ACCENT_2, "#3e9c6b", "#8e6cc9", "#d59a1c"]
     fig, ax = plt.subplots(figsize=(6.4, 4))
-    for (name, acc), colour in zip(report["accuracy"].items(), palette):
+    for (name, acc), colour in zip(report["accuracy"].items(), palette, strict=False):
         ax.plot(sev, [100 * a for a in acc], marker="o", ms=4, lw=2, color=colour,
                 label=name.replace("_", " "))
     ax.axhline(100 * report["clean"], color=MUTED, ls="--", lw=1)

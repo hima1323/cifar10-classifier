@@ -7,7 +7,7 @@ residual stages (32 -> 32 -> 16 -> 8 -> 4).
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 import torch
 from torch import nn

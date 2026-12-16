@@ -7,7 +7,7 @@ name = "cifar10cls"
 version = "1.0.0"
 description = "CIFAR-10 image classification in PyTorch: ResNet-18 and a CNN baseline, one-cycle training, mixed precision and Grad-CAM."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Himanshu Patel" }]
 dependencies = [
@@ -39,7 +39,7 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

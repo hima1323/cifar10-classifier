@@ -48,7 +48,7 @@ def main(out="docs/figures/architecture.png"):
 
     arrow(ax, 1.35, y + h / 2, 1.65, y + h / 2)
     arrow(ax, 3.25, y + h / 2, 3.6, y + h / 2)
-    for a, b in zip(xs[:-1], xs[1:]):
+    for a, b in zip(xs[:-1], xs[1:], strict=True):
         arrow(ax, a + 1.15, y + h / 2, b, y + h / 2)
     arrow(ax, xs[-1] + 1.15, y + h / 2, x, y + h / 2)
     arrow(ax, x + 1.1, y + h / 2, x + 1.35, y + h / 2)

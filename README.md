@@ -1,7 +1,7 @@
 # CIFAR-10 Image Classifier with Grad-CAM
 
 [![CI](https://github.com/hima1323/cifar10-classifier/actions/workflows/ci.yml/badge.svg)](https://github.com/hima1323/cifar10-classifier/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![PyTorch](https://img.shields.io/badge/PyTorch-2.x-ee4c2c)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -56,8 +56,8 @@ _Not measured yet. Run the training and `make report` to fill this in._
 
 <!-- RESULTS:END -->
 
-`make report` also adds the training curves, confusion matrix, per-class accuracy and Grad-CAM
-figures from `docs/figures/` to the block above.
+`make report` also adds the training curves, confusion matrix, per-class accuracy, reliability
+diagram and Grad-CAM figures from `docs/figures/` to the block above.
 
 ## Quick start
 
@@ -70,7 +70,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -e ".[dev,demo]"
 
-pytest          # 42 tests, under a minute on CPU
+pytest          # 61 tests, under a minute on CPU
 make smoke      # 2-epoch run on random images: checks the whole pipeline without a download
 ```
 

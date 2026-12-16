@@ -275,7 +275,7 @@ with right:
 if explain_k > 1:
     st.markdown("#### Where is the evidence for each class?")
     cols = st.columns(explain_k)
-    for col, cls in zip(cols, order[:explain_k]):
+    for col, cls in zip(cols, order[:explain_k], strict=True):
         r = explain_image(model, pil, "cpu", target=int(cls), display_size=256,
                           temperature=temperature)
         with col:
