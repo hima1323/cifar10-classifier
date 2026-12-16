@@ -227,6 +227,10 @@ cifar10-classifier/
 The example photo in `app/assets/` is "Chelsea the cat" by Stefan van der Walt (CC0), from the
 scikit-image sample data.
 
+## Model card
+
+[MODEL_CARD.md](MODEL_CARD.md) covers intended use, data, evaluation and known failure modes.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
