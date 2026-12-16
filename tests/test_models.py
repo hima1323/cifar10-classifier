@@ -57,3 +57,12 @@ def test_can_overfit_tiny_batch():
         opt.step()
     model.eval()
     assert (model(x).argmax(1) == y).float().mean() > 0.9
+
+
+def test_mac_counts_match_known_values():
+    from cifar10cls.utils import count_macs
+
+    # The CIFAR ResNet-18 is widely quoted at 0.56 GMACs per 32 x 32 image.
+    assert abs(count_macs(build_model("resnet18")) / 1e9 - 0.555) < 0.01
+    lin = torch.nn.Sequential(torch.nn.Flatten(), torch.nn.Linear(3 * 32 * 32, 10))
+    assert count_macs(lin) == 3 * 32 * 32 * 10

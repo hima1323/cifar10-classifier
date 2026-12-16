@@ -16,7 +16,8 @@ photo and see the prediction with its heatmap.
 ## Highlights
 
 - **Two models**: a CIFAR-style ResNet-18 (3 × 3 stem, no max-pool, zero-initialised residual
-  branches, 11.2M parameters) and a VGG-style baseline (1.2M parameters). ResNet-34 is included too.
+  branches, 11.2M parameters, 0.56 GMACs per image) and a VGG-style baseline (1.2M parameters,
+  0.15 GMACs). ResNet-34 is included too.
 - **Training recipe**: SGD with Nesterov momentum and a one-cycle schedule, no weight decay on
   BatchNorm and bias terms, label smoothing, random crop + flip, Cutout, optional AutoAugment
   (CIFAR-10 policy) or TrivialAugment, and batch-level MixUp / CutMix.
@@ -30,7 +31,7 @@ photo and see the prediction with its heatmap.
   diagram, and temperature scaling fitted on one half of the test set and checked on the other.
 - **Robustness check**: accuracy under five corruptions (noise, blur, brightness, contrast,
   pixelation) at five severities, in the spirit of CIFAR-10-C, made on the fly with no extra download.
-- **Quality**: 63 tests (models, augmentation, Grad-CAM, the whole train → evaluate pipeline and the
+- **Quality**: 64 tests (models, augmentation, Grad-CAM, the whole train → evaluate pipeline and the
   demo), Ruff, and GitHub Actions CI that runs a CPU smoke training on every push.
 
 ## Results
@@ -70,7 +71,7 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -e ".[dev,demo]"
 
-pytest          # 63 tests, under a minute on CPU
+pytest          # 64 tests, under a minute on CPU
 make smoke      # 2-epoch run on random images: checks the whole pipeline without a download
 ```
 

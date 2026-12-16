@@ -73,3 +73,34 @@ class AverageMeter:
     @property
     def avg(self) -> float:
         return self.total / max(self.count, 1)
+
+
+def count_macs(model: torch.nn.Module, input_size: tuple[int, ...] = (1, 3, 32, 32)) -> int:
+    """Multiply-accumulates for one forward pass, counted over Conv2d and Linear layers."""
+    total = 0
+
+    def conv_hook(m: torch.nn.Conv2d, _inp, out):
+        nonlocal total
+        kh, kw = m.kernel_size
+        total += out.numel() * (m.in_channels // m.groups) * kh * kw
+
+    def linear_hook(m: torch.nn.Linear, _inp, out):
+        nonlocal total
+        total += out.numel() * m.in_features
+
+    handles = []
+    for mod in model.modules():
+        if isinstance(mod, torch.nn.Conv2d):
+            handles.append(mod.register_forward_hook(conv_hook))
+        elif isinstance(mod, torch.nn.Linear):
+            handles.append(mod.register_forward_hook(linear_hook))
+    was_training = model.training
+    model.eval()
+    try:
+        with torch.no_grad():
+            model(torch.zeros(input_size, device=next(model.parameters()).device))
+    finally:
+        for h in handles:
+            h.remove()
+        model.train(was_training)
+    return total // input_size[0]

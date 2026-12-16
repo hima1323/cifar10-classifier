@@ -25,7 +25,14 @@ from .config import TrainConfig
 from .data import AugmentConfig, get_datasets, get_loaders
 from .mixing import BatchMixer, mixed_loss
 from .models import build_model
-from .utils import AverageMeter, count_parameters, save_json, seed_everything, select_device
+from .utils import (
+    AverageMeter,
+    count_macs,
+    count_parameters,
+    save_json,
+    seed_everything,
+    select_device,
+)
 
 
 def autocast_context(device: torch.device, enabled: bool):
@@ -108,7 +115,9 @@ def train(cfg: TrainConfig, resume: str | None = None) -> dict:
     if channels_last:
         model = model.to(memory_format=torch.channels_last)
     n_params = count_parameters(model)
-    print(f"Model {cfg.model}: {n_params / 1e6:.2f}M parameters | device {device} | "
+    n_macs = count_macs(model)
+    print(f"Model {cfg.model}: {n_params / 1e6:.2f}M parameters, {n_macs / 1e9:.2f} GMACs | "
+          f"device {device} | "
           f"AMP {'on' if cfg.amp and device.type != 'cpu' else 'off'}")
 
     # No weight decay on biases and BatchNorm parameters.
