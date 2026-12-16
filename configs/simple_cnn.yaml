@@ -1,0 +1,12 @@
+# Baseline: a small VGG-style CNN with the same recipe.
+# Expected: about 89-91% test accuracy.
+model: simple_cnn
+epochs: 30
+batch_size: 512
+lr: 0.1
+weight_decay: 5.0e-4
+label_smoothing: 0.1
+amp: true
+output_dir: runs/simple_cnn
+augment:
+  cutout: 8

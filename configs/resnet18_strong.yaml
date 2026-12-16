@@ -1,0 +1,18 @@
+# Longer run with AutoAugment (CIFAR-10 policy), Cutout and MixUp/CutMix.
+# Expected: about 96% test accuracy. Takes roughly 3x as long as resnet18.yaml.
+model: resnet18
+epochs: 100
+batch_size: 512
+lr: 0.2
+weight_decay: 5.0e-4
+label_smoothing: 0.0
+pct_start: 0.15
+mix: both
+mix_prob: 0.5
+mixup_alpha: 0.2
+cutmix_alpha: 1.0
+amp: true
+output_dir: runs/resnet18_strong
+augment:
+  autoaugment: autoaugment
+  cutout: 16

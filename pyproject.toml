@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cifar10cls"
+version = "1.0.0"
+description = "CIFAR-10 image classification in PyTorch: ResNet-18 and a CNN baseline, one-cycle training, mixed precision and Grad-CAM."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Himanshu Patel" }]
+dependencies = [
+  "torch>=2.1",
+  "torchvision>=0.16",
+  "numpy>=1.24",
+  "matplotlib>=3.7",
+  "pyyaml>=6.0",
+  "tqdm>=4.65",
+  "pillow>=9.5",
+]
+
+[project.optional-dependencies]
+demo = ["streamlit>=1.46"]
+dev = ["pytest>=7.4", "ruff>=0.4"]
+
+[project.scripts]
+cifar10-train = "cifar10cls.train:main"
+cifar10-evaluate = "cifar10cls.evaluate:main"
+cifar10-gradcam = "cifar10cls.gradcam:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "UP007", "UP045"]

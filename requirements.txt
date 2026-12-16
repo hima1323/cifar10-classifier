@@ -1,0 +1,10 @@
+# Used by Streamlit Community Cloud for the demo. CPU-only PyTorch keeps the install small.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.1
+torchvision>=0.16
+numpy>=1.24
+matplotlib>=3.7
+pyyaml>=6.0
+tqdm>=4.65
+pillow>=9.5
+streamlit>=1.46

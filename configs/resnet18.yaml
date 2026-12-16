@@ -1,0 +1,23 @@
+# ResNet-18, 30 epochs, one-cycle SGD, Cutout + label smoothing, mixed precision.
+# Expected: about 94.5-95.5% test accuracy on a single modern GPU.
+model: resnet18
+epochs: 30
+batch_size: 512
+lr: 0.2
+momentum: 0.9
+weight_decay: 5.0e-4
+nesterov: true
+label_smoothing: 0.1
+pct_start: 0.25
+mix: none
+amp: true
+channels_last: true
+num_workers: 4
+seed: 42
+output_dir: runs/resnet18
+augment:
+  random_crop: true
+  crop_padding: 4
+  horizontal_flip: true
+  autoaugment: none
+  cutout: 16

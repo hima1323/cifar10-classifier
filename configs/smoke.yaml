@@ -1,0 +1,12 @@
+# CPU smoke test on random images: checks the whole pipeline in about a minute.
+model: resnet18
+epochs: 2
+batch_size: 64
+lr: 0.05
+fake_data: true
+subset: 256
+num_workers: 0
+amp: false
+device: cpu
+mix: both
+output_dir: runs/smoke
