@@ -100,11 +100,13 @@ def overlay(image: np.ndarray, cam: np.ndarray, alpha: float = 0.45, cmap: str =
 
 
 def explain_image(model: nn.Module, pil_image, device: torch.device | str = "cpu",
-                  target: int | None = None, display_size: int = 224):
+                  target: int | None = None, display_size: int = 224, temperature: float = 1.0):
     """Predict and explain one PIL image.
 
     Returns a dict with class probabilities, the 32x32 heatmap, and display-size versions of
-    the input and overlay (the heatmap is upsampled smoothly for display).
+    the input and overlay (the heatmap is upsampled smoothly for display). ``temperature``
+    rescales the logits before the softmax (see :mod:`cifar10cls.calibration`); it changes the
+    probabilities but never the predicted class or the heatmap.
     """
     from PIL import Image
 
@@ -114,7 +116,7 @@ def explain_image(model: nn.Module, pil_image, device: torch.device | str = "cpu
     x = demo_transform()(img).unsqueeze(0).to(device)
     with GradCAM(model) as cam_fn:
         cam, logits = cam_fn(x, target)
-    probs = torch.softmax(logits.float(), 1)[0].cpu().numpy()
+    probs = torch.softmax(logits.float() / temperature, 1)[0].cpu().numpy()
 
     # Display: centre-crop the original to a square at display_size, upsample the CAM to match.
     w, h = img.size

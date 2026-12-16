@@ -87,3 +87,14 @@ def test_explain_image_end_to_end():
     assert abs(res["probs"].sum() - 1) < 1e-4
     assert res["overlay"].shape == (64, 64, 3)
     assert res["cam"].shape == (32, 32)
+
+
+def test_temperature_softens_probabilities_but_keeps_the_class():
+    torch.manual_seed(0)
+    model = build_model("simple_cnn").eval()
+    img = Image.fromarray((np.random.rand(40, 40, 3) * 255).astype("uint8"))
+    sharp = explain_image(model, img, display_size=32, temperature=0.2)
+    soft = explain_image(model, img, display_size=32, temperature=5.0)
+    assert sharp["pred"] == soft["pred"]
+    assert sharp["probs"].max() > soft["probs"].max()
+    assert np.allclose(sharp["cam"], soft["cam"], atol=1e-5)

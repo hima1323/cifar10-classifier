@@ -152,8 +152,15 @@ point): export the trained weights in float16 (about 22 MB) and commit them, and
 up from `weights/`:
 
 ```bash
-python scripts/export_weights.py runs/resnet18/best.pt weights/resnet18_cifar10.pt
+python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figures
+python scripts/export_weights.py runs/resnet18/best.pt weights/resnet18_cifar10.pt \
+    --metrics docs/figures/metrics.json
+git add weights/resnet18_cifar10.pt && git commit -m "Add trained weights" && git push
 ```
+
+`--metrics` stores the measured test accuracy and the calibration temperature, so the demo shows
+calibrated probabilities. When the probability is spread over many classes, the demo warns that the
+photo may not be one of the ten.
 
 Without weights the app shows how to train them and accepts an uploaded checkpoint.
 

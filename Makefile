@@ -30,8 +30,8 @@ report-full:
 	python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figures --tta --robustness
 	python scripts/update_readme.py docs/figures/metrics.json
 
-weights:
-	python scripts/export_weights.py runs/resnet18/best.pt weights/resnet18_cifar10.pt
+weights: report
+	python scripts/export_weights.py runs/resnet18/best.pt weights/resnet18_cifar10.pt --metrics docs/figures/metrics.json
 
 demo:
 	streamlit run app/app.py

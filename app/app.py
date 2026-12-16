@@ -49,6 +49,8 @@ h1, h2, h3 { letter-spacing: -0.01em; }
 .bar-row.top .name { font-weight:600; }
 .bar-row .pct { text-align:right; font-variant-numeric: tabular-nums; color:var(--muted); }
 .note { color:var(--muted); font-size:.85rem; }
+.note.warn { color:#8a5a00; background:#fff8e6; border:1px solid #f5d98b; border-radius:10px;
+             padding:.55rem .75rem; margin-top:.6rem; }
 .empty { border:1px dashed #cbd2d9; border-radius:14px; padding:1.4rem 1.5rem; background:var(--soft); }
 .empty h3 { margin-top:0; }
 [data-testid="stImage"] img { border-radius:10px; }
@@ -87,13 +89,22 @@ def get_uploaded_model(data: bytes):
 def model_chips(ckpt: dict) -> str:
     metrics = ckpt.get("metrics", {}) or {}
     chips = [f"<span class='chip'>Model <b>{escape(str(ckpt.get('model')))}</b></span>"]
-    if metrics.get("best_acc") is not None:
-        chips.append(f"<span class='chip'>Test accuracy <b>{100 * metrics['best_acc']:.2f}%</b></span>")
+    acc = metrics.get("test_accuracy") or metrics.get("best_acc")
+    if acc is not None:
+        chips.append(f"<span class='chip'>Test accuracy <b>{100 * acc:.2f}%</b></span>")
     if metrics.get("params"):
         chips.append(f"<span class='chip'>Parameters <b>{metrics['params'] / 1e6:.1f}M</b></span>")
     if ckpt.get("epoch"):
         chips.append(f"<span class='chip'>Epochs <b>{ckpt['epoch']}</b></span>")
+    if ckpt.get("temperature"):
+        chips.append(f"<span class='chip'>Calibrated <b>T = {ckpt['temperature']:.2f}</b></span>")
     return "<div class='chips'>" + "".join(chips) + "</div>"
+
+
+def normalised_entropy(probs: np.ndarray) -> float:
+    """0 when all probability is on one class, 1 when it is spread evenly over all ten."""
+    p = np.clip(probs, 1e-12, 1.0)
+    return float(-(p * np.log(p)).sum() / np.log(len(p)))
 
 
 def to_image(arr: np.ndarray) -> Image.Image:
@@ -178,7 +189,9 @@ commit the exported weights to <code>weights/</code> or upload a <code>.pt</code
     )
     st.code(
         "python -m cifar10cls.train --config configs/resnet18.yaml\n"
-        "python scripts/export_weights.py runs/resnet18/best.pt weights/resnet18_cifar10.pt",
+        "python -m cifar10cls.evaluate --checkpoint runs/resnet18/best.pt --out docs/figures\n"
+        "python scripts/export_weights.py runs/resnet18/best.pt weights/resnet18_cifar10.pt "
+        "--metrics docs/figures/metrics.json",
         language="bash",
     )
     st.stop()
@@ -224,7 +237,8 @@ elif source == "Random CIFAR-10 test image":
 else:
     pil = Image.open(EXAMPLES["Chelsea the cat"]).convert("RGB")
 
-res = explain_image(model, pil, "cpu", display_size=256)
+temperature = float(ckpt.get("temperature") or 1.0)
+res = explain_image(model, pil, "cpu", display_size=256, temperature=temperature)
 probs = res["probs"]
 order = np.argsort(-probs)
 
@@ -250,12 +264,20 @@ with right:
         unsafe_allow_html=True,
     )
     st.markdown(prob_bars(probs, top_k), unsafe_allow_html=True)
+    spread = normalised_entropy(probs)
+    if spread > 0.6:
+        st.markdown(
+            "<p class='note warn'>The probability is spread across many classes, which often means "
+            "the photo isn't one of the ten CIFAR-10 classes. The model has to pick one anyway.</p>",
+            unsafe_allow_html=True,
+        )
 
 if explain_k > 1:
     st.markdown("#### Where is the evidence for each class?")
     cols = st.columns(explain_k)
     for col, cls in zip(cols, order[:explain_k]):
-        r = explain_image(model, pil, "cpu", target=int(cls), display_size=256)
+        r = explain_image(model, pil, "cpu", target=int(cls), display_size=256,
+                          temperature=temperature)
         with col:
             st.image(to_image(blend(r["image"], r["heatmap"], alpha, cmap)), width="stretch",
                      caption=f"{CIFAR10_CLASSES[int(cls)]} · {probs[int(cls)] * 100:.1f}%")

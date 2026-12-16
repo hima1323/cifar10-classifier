@@ -63,9 +63,30 @@ def test_evaluate_writes_report(tmp_path):
     out = tmp_path / "report"
     metrics = run(str(tmp_path / "run" / "best.pt"), str(out), fake=True, num_workers=0, batch_size=32)
     for name in ("metrics.json", "confusion_matrix.png", "per_class_accuracy.png",
-                 "training_curves.png", "gradcam_samples.png"):
+                 "training_curves.png", "gradcam_samples.png", "reliability.png"):
         assert (out / name).exists(), name
     assert sum(map(sum, metrics["confusion_matrix"])) == metrics["n_test"]
+    cal = metrics["calibration"]
+    assert 0.0 <= cal["ece"] <= 1.0 and cal["temperature"] > 0
+
+
+def test_export_weights_carries_temperature(tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    train(tiny_config(tmp_path, epochs=1))
+    report = tmp_path / "report"
+    run(str(tmp_path / "run" / "best.pt"), str(report), fake=True, num_workers=0, batch_size=32)
+    spec = importlib.util.spec_from_file_location(
+        "export_weights", Path(__file__).resolve().parents[1] / "scripts" / "export_weights.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    dst = mod.export(str(tmp_path / "run" / "best.pt"), str(tmp_path / "slim.pt"),
+                     str(report / "metrics.json"))
+    model, ckpt = load_checkpoint(dst)
+    assert ckpt["temperature"] > 0
+    assert ckpt["metrics"]["test_accuracy"] is not None
+    assert model(torch.randn(1, 3, 32, 32)).shape == (1, 10)
 
 
 def test_confusion_matrix_and_metrics():
